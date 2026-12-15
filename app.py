@@ -58,7 +58,7 @@ st.divider()
 # Diagram sentimen
 st.subheader("Diagram Sentimen")
 
-fig, ax = plt.subplots(figsize=(6, 5))
+fig, ax = plt.subplots(figsize=(5, 4))
 
 ax.pie(
     [negatif, positif],
