@@ -14,7 +14,7 @@ from io import BytesIO
 
 st.set_page_config(
     page_title="VIU Sentiment Dashboard",
-    page_icon="🎬",
+    page_icon="",
     layout="wide"
 )
 
@@ -267,7 +267,7 @@ st.markdown("---")
 # PREPROCESSING KATA
 # ==========================================
 
-st.markdown('<div class="section-title">☁️ Word Cloud</div>',
+st.markdown('<div class="section-title"> Word Cloud</div>',
             unsafe_allow_html=True)
 
 factory = StopWordRemoverFactory()
@@ -328,7 +328,7 @@ st.markdown("---")
 # FREKUENSI KATA
 # ==========================================
 
-st.markdown('<div class="section-title">📊 Frekuensi Kata Terbanyak</div>',
+st.markdown('<div class="section-title">Frekuensi Kata Terbanyak</div>',
             unsafe_allow_html=True)
 
 frekuensi = Counter(kata_bersih)
@@ -369,7 +369,7 @@ st.markdown("---")
 # DATA KOMENTAR
 # ==========================================
 
-st.markdown('<div class="section-title">💬 Data Komentar Pengguna</div>',
+st.markdown('<div class="section-title">Data Komentar Pengguna</div>',
             unsafe_allow_html=True)
 
 filter_sentimen = st.selectbox(
@@ -396,7 +396,7 @@ st.dataframe(
 
 st.markdown("---")
 
-st.markdown('<div class="section-title">📥 Unduh Hasil Analisis</div>',
+st.markdown('<div class="section-title">Unduh Hasil Analisis</div>',
             unsafe_allow_html=True)
 
 output = BytesIO()
