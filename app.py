@@ -11,7 +11,7 @@ from io import BytesIO
 # Konfigurasi halaman
 st.set_page_config(
     page_title="Analisis Sentimen VIU",
-    page_icon="",
+    page_icon="🎬",
     layout="wide"
 )
 
