@@ -56,7 +56,7 @@ c5.metric("Persentase Positif", f"{persen_positif:.2f}%")
 st.divider()
 
 # Diagram sentimen
-st.subheader("📊 Diagram Sentimen")
+st.subheader("Diagram Sentimen")
 
 fig, ax = plt.subplots(figsize=(6, 5))
 
@@ -64,7 +64,7 @@ ax.pie(
     [negatif, positif],
     labels=["Negatif", "Positif"],
     autopct="%1.2f%%",
-    colors=["#e74c3c", "#2ecc71"],
+    colors=["#e74c3c", "#add8e6"],
     startangle=90
 )
 
@@ -75,7 +75,7 @@ plt.close(fig)
 st.divider()
 
 # Preprocessing komentar
-st.subheader("☁️ Word Cloud")
+st.subheader("Word Cloud")
 
 factory = StopWordRemoverFactory()
 stopwords = set(factory.get_stop_words())
@@ -117,7 +117,7 @@ else:
 st.divider()
 
 # Frekuensi kata
-st.subheader("📈 Frekuensi Kata")
+st.subheader("Frekuensi Kata")
 
 frekuensi = Counter(kata_bersih)
 
@@ -135,7 +135,7 @@ if not df_kata.empty:
 st.divider()
 
 # Data komentar
-st.subheader("💬 Data Komentar Pengguna")
+st.subheader("Data Komentar Pengguna")
 
 st.dataframe(
     data[["komentar", "rating", "sentimen"]],
@@ -143,7 +143,7 @@ st.dataframe(
 )
 
 # Download hasil
-st.subheader("📥 Unduh Hasil Analisis")
+st.subheader("Unduh Hasil Analisis")
 
 output = BytesIO()
 
