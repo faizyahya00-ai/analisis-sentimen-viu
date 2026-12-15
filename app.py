@@ -11,12 +11,12 @@ from io import BytesIO
 # Konfigurasi halaman
 st.set_page_config(
     page_title="Analisis Sentimen VIU",
-    page_icon="🎬",
+    page_icon="",
     layout="wide"
 )
 
 # Judul
-st.title("🎬 Dashboard Analisis Sentimen VIU")
+st.title("Dashboard Analisis Sentimen VIU")
 st.write("Analisis komentar pengguna aplikasi Viu")
 
 # Membaca data
