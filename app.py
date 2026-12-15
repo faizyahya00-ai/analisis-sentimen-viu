@@ -162,7 +162,7 @@ persen_positif = positif / total * 100 if total else 0
 
 st.markdown("""
 <div class="hero">
-    <h1>🎬 VIU SENTIMENT DASHBOARD</h1>
+    <h1> VIU SENTIMENT DASHBOARD</h1>
     <p>Dashboard Analisis Sentimen Komentar Pengguna
     Aplikasi VIU</p>
     <p>Visualisasi data komentar berdasarkan rating pengguna</p>
@@ -173,7 +173,7 @@ st.markdown("""
 # RINGKASAN DATA
 # ==========================================
 
-st.markdown('<div class="section-title">📊 Ringkasan Analisis</div>',
+st.markdown('<div class="section-title">Ringkasan Analisis</div>',
             unsafe_allow_html=True)
 
 c1, c2, c3 = st.columns(3)
@@ -210,7 +210,7 @@ st.markdown("---")
 # DIAGRAM SENTIMEN
 # ==========================================
 
-st.markdown('<div class="section-title">📈 Distribusi Sentimen</div>',
+st.markdown('<div class="section-title">Distribusi Sentimen</div>',
             unsafe_allow_html=True)
 
 col1, col2 = st.columns([1, 1])
@@ -429,7 +429,7 @@ with pd.ExcelWriter(output, engine="openpyxl") as writer:
     )
 
 st.download_button(
-    label="📥 Download Hasil Analisis Excel",
+    label="Download Hasil Analisis Excel",
     data=output.getvalue(),
     file_name="Hasil_Analisis_VIU.xlsx",
     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
