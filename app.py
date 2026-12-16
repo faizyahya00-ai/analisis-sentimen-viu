@@ -591,4 +591,4 @@ st.markdown("""
     <small>Proyek Informatika Sosial</small>
 </div>
 """, unsafe_allow_html=True)
-```
+
