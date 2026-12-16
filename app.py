@@ -14,7 +14,7 @@ from io import BytesIO
 
 st.set_page_config(
     page_title="VIU Sentiment Dashboard",
-    page_icon="🎬",
+    page_icon="",
     layout="wide"
 )
 
@@ -196,7 +196,7 @@ df_kata = pd.DataFrame(
 # ==========================================
 
 st.sidebar.markdown(
-    "<h2 style='color:white;'>🎬 VIU DASHBOARD</h2>",
+    "<h2 style='color:white;'> VIU DASHBOARD</h2>",
     unsafe_allow_html=True
 )
 
@@ -207,13 +207,13 @@ st.sidebar.markdown("---")
 menu = st.sidebar.radio(
     "MENU UTAMA",
     [
-        "🏠 Beranda",
-        "📊 Persentase Sentimen",
-        "📈 Diagram Sentimen",
-        "☁️ Word Cloud",
-        "🔤 Frekuensi Kata",
-        "💬 Data Komentar",
-        "📥 Download Hasil Analisis"
+        "Beranda",
+        "Persentase Sentimen",
+        "Diagram Sentimen",
+        "Word Cloud",
+        "Frekuensi Kata",
+        "Data Komentar",
+        "Download Hasil Analisis"
     ]
 )
 
@@ -228,7 +228,7 @@ st.sidebar.info(
 # 7. HALAMAN BERANDA
 # ==========================================
 
-if menu == "🏠 Beranda":
+if menu == "Beranda":
 
     st.markdown("""
     <div class="hero">
@@ -294,9 +294,9 @@ if menu == "🏠 Beranda":
 # 8. HALAMAN PERSENTASE SENTIMEN
 # ==========================================
 
-elif menu == "📊 Persentase Sentimen":
+elif menu == "Persentase Sentimen":
 
-    st.title("📊 Persentase Sentimen")
+    st.title("Persentase Sentimen")
 
     st.write(
         "Berikut merupakan persentase komentar positif "
@@ -342,9 +342,9 @@ elif menu == "📊 Persentase Sentimen":
 # 9. HALAMAN DIAGRAM SENTIMEN
 # ==========================================
 
-elif menu == "📈 Diagram Sentimen":
+elif menu == "Diagram Sentimen":
 
-    st.title("📈 Diagram Distribusi Sentimen")
+    st.title("Diagram Distribusi Sentimen")
 
     st.write(
         "Diagram berikut menunjukkan perbandingan "
@@ -396,9 +396,9 @@ elif menu == "📈 Diagram Sentimen":
 # 10. HALAMAN WORD CLOUD
 # ==========================================
 
-elif menu == "☁️ Word Cloud":
+elif menu == "Word Cloud":
 
-    st.title("☁️ Word Cloud")
+    st.title("Word Cloud")
 
     st.write(
         "Visualisasi kata-kata yang paling sering muncul "
@@ -442,9 +442,9 @@ elif menu == "☁️ Word Cloud":
 # 11. HALAMAN FREKUENSI KATA
 # ==========================================
 
-elif menu == "🔤 Frekuensi Kata":
+elif menu == "Frekuensi Kata":
 
-    st.title("🔤 Frekuensi Kata Terbanyak")
+    st.title("Frekuensi Kata Terbanyak")
 
     st.write(
         "Berikut merupakan 15 kata yang paling sering "
@@ -494,9 +494,9 @@ elif menu == "🔤 Frekuensi Kata":
 # 12. HALAMAN DATA KOMENTAR
 # ==========================================
 
-elif menu == "💬 Data Komentar":
+elif menu == "Data Komentar":
 
-    st.title("💬 Data Komentar Pengguna")
+    st.title("Data Komentar Pengguna")
 
     st.write(
         "Halaman ini menampilkan komentar pengguna "
@@ -530,9 +530,9 @@ elif menu == "💬 Data Komentar":
 # 13. HALAMAN DOWNLOAD HASIL ANALISIS
 # ==========================================
 
-elif menu == "📥 Download Hasil Analisis":
+elif menu == "Download Hasil Analisis":
 
-    st.title("📥 Download Hasil Analisis")
+    st.title("Download Hasil Analisis")
 
     st.write("""
     Kamu dapat mengunduh hasil analisis sentimen
@@ -572,7 +572,7 @@ elif menu == "📥 Download Hasil Analisis":
         )
 
     st.download_button(
-        label="📥 Download Hasil Analisis Excel",
+        label="Download Hasil Analisis Excel",
         data=output.getvalue(),
         file_name="Hasil_Analisis_VIU.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
