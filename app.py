@@ -1,3 +1,4 @@
+```python
 import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -9,24 +10,24 @@ from Sastrawi.StopWordRemover.StopWordRemoverFactory import StopWordRemoverFacto
 from io import BytesIO
 
 # ==========================================
-# KONFIGURASI HALAMAN
+# 1. KONFIGURASI HALAMAN
 # ==========================================
 
 st.set_page_config(
     page_title="VIU Sentiment Dashboard",
-    page_icon="",
+    page_icon="🎬",
     layout="wide"
 )
 
 # ==========================================
-# DESAIN DASHBOARD
+# 2. DESAIN DASHBOARD
 # ==========================================
 
 st.markdown("""
 <style>
 .stApp {
     background-color: #100d1c;
-    color: #ffffff;
+    color: white;
 }
 
 [data-testid="stHeader"] {
@@ -39,6 +40,10 @@ st.markdown("""
     max-width: 1200px;
 }
 
+[data-testid="stSidebar"] {
+    background-color: #211a32;
+}
+
 .hero {
     background: linear-gradient(120deg, #6c35a8, #32145e);
     padding: 32px;
@@ -48,8 +53,7 @@ st.markdown("""
 
 .hero h1 {
     color: white;
-    font-size: 36px;
-    margin-bottom: 8px;
+    font-size: 34px;
 }
 
 .hero p {
@@ -82,7 +86,7 @@ st.markdown("""
     color: white;
     font-size: 23px;
     font-weight: bold;
-    margin-top: 25px;
+    margin-top: 20px;
     margin-bottom: 15px;
 }
 
@@ -91,11 +95,6 @@ st.markdown("""
     border: 1px solid #40305c;
     padding: 20px;
     border-radius: 15px;
-}
-
-div[data-testid="stDataFrame"] {
-    border: 1px solid #40305c;
-    border-radius: 10px;
 }
 
 .stDownloadButton button {
@@ -119,27 +118,29 @@ footer {
 """, unsafe_allow_html=True)
 
 # ==========================================
-# MEMBACA DATA
+# 3. MEMBACA DATA EXCEL
 # ==========================================
 
 try:
     df = pd.read_excel("data_viu.xlsx")
+
 except Exception as e:
     st.error(f"File data_viu.xlsx tidak dapat dibaca: {e}")
     st.stop()
 
-# Memeriksa kolom
 kolom_wajib = ["rating", "komentar"]
 
 if not all(k in df.columns for k in kolom_wajib):
-    st.error("Kolom rating atau komentar tidak ditemukan dalam file Excel.")
+    st.error("Kolom rating atau komentar tidak ditemukan.")
     st.stop()
 
 # ==========================================
-# KLASIFIKASI SENTIMEN
+# 4. KLASIFIKASI SENTIMEN
 # ==========================================
 
-df["rating"] = pd.to_numeric(df["rating"], errors="coerce")
+df["rating"] = pd.to_numeric(
+    df["rating"], errors="coerce"
+)
 
 df["sentimen"] = df["rating"].apply(
     lambda x: "Negatif" if x == 1
@@ -150,6 +151,7 @@ df["sentimen"] = df["rating"].apply(
 data = df[df["rating"].isin([1, 5])].copy()
 
 total = len(data)
+
 negatif = (data["sentimen"] == "Negatif").sum()
 positif = (data["sentimen"] == "Positif").sum()
 
@@ -157,118 +159,8 @@ persen_negatif = negatif / total * 100 if total else 0
 persen_positif = positif / total * 100 if total else 0
 
 # ==========================================
-# HEADER DASHBOARD
+# 5. PREPROCESSING KATA
 # ==========================================
-
-st.markdown("""
-<div class="hero">
-    <h1> VIU SENTIMENT DASHBOARD</h1>
-    <p>Dashboard Analisis Sentimen Komentar Pengguna
-    Aplikasi VIU</p>
-    <p>Visualisasi data komentar berdasarkan rating pengguna</p>
-</div>
-""", unsafe_allow_html=True)
-
-# ==========================================
-# RINGKASAN DATA
-# ==========================================
-
-st.markdown('<div class="section-title">Ringkasan Analisis</div>',
-            unsafe_allow_html=True)
-
-c1, c2, c3 = st.columns(3)
-
-with c1:
-    st.markdown(f"""
-    <div class="stat-card">
-        <div class="stat-title">TOTAL KOMENTAR</div>
-        <div class="stat-value">{total:,}</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with c2:
-    st.markdown(f"""
-    <div class="stat-card">
-        <div class="stat-title">KOMENTAR NEGATIF</div>
-        <div class="stat-value">{negatif:,}</div>
-        <div class="stat-title">{persen_negatif:.2f}%</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with c3:
-    st.markdown(f"""
-    <div class="stat-card">
-        <div class="stat-title">KOMENTAR POSITIF</div>
-        <div class="stat-value">{positif:,}</div>
-        <div class="stat-title">{persen_positif:.2f}%</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-st.markdown("---")
-
-# ==========================================
-# DIAGRAM SENTIMEN
-# ==========================================
-
-st.markdown('<div class="section-title">Distribusi Sentimen</div>',
-            unsafe_allow_html=True)
-
-col1, col2 = st.columns([1, 1])
-
-with col1:
-    fig, ax = plt.subplots(figsize=(6, 4))
-    fig.patch.set_facecolor("#211a32")
-    ax.set_facecolor("#211a32")
-
-    if total:
-        ax.pie(
-            [negatif, positif],
-            labels=["Negatif", "Positif"],
-            autopct="%1.2f%%",
-            startangle=90,
-            colors=["#ed5475", "#42c9a5"],
-            textprops={"color": "white", "fontsize": 11},
-            wedgeprops={"width": 0.42, "edgecolor": "#211a32"}
-        )
-        ax.text(0, 0, f"{total}\nKomentar",
-                ha="center", va="center",
-                color="white", fontsize=15, fontweight="bold")
-    else:
-        ax.text(0.5, 0.5, "Tidak ada data",
-                ha="center", va="center", color="white")
-
-    ax.axis("equal")
-    st.pyplot(fig)
-    plt.close(fig)
-
-with col2:
-    st.markdown('<div class="info-card">', unsafe_allow_html=True)
-    st.markdown("### Hasil Analisis")
-
-    st.markdown(f"""
-    **🔴 Sentimen Negatif**
-
-    {negatif:,} komentar ({persen_negatif:.2f}%)
-
-    **🟢 Sentimen Positif**
-
-    {positif:,} komentar ({persen_positif:.2f}%)
-
-    ---
-    Analisis dilakukan berdasarkan rating pengguna:
-    - Rating 1 bintang = Negatif
-    - Rating 5 bintang = Positif
-    """)
-    st.markdown('</div>', unsafe_allow_html=True)
-
-st.markdown("---")
-
-# ==========================================
-# PREPROCESSING KATA
-# ==========================================
-
-st.markdown('<div class="section-title"> Word Cloud</div>',
-            unsafe_allow_html=True)
 
 factory = StopWordRemoverFactory()
 stopwords = set(factory.get_stop_words())
@@ -279,7 +171,10 @@ stopwords.update([
     "udah", "sudah", "saya", "aku", "ini", "itu"
 ])
 
-teks = " ".join(data["komentar"].dropna().astype(str))
+teks = " ".join(
+    data["komentar"].dropna().astype(str)
+)
+
 teks = teks.lower()
 teks = re.sub(r"[^a-zA-Z\s]", " ", teks)
 
@@ -290,10 +185,229 @@ kata_bersih = [
     if k not in stopwords and len(k) > 2
 ]
 
-col1, col2 = st.columns([1.5, 1])
+frekuensi = Counter(kata_bersih)
 
-with col1:
+df_kata = pd.DataFrame(
+    frekuensi.most_common(15),
+    columns=["Kata", "Jumlah Kemunculan"]
+)
+
+# ==========================================
+# 6. MENU NAVIGASI
+# ==========================================
+
+st.sidebar.markdown(
+    "<h2 style='color:white;'>🎬 VIU DASHBOARD</h2>",
+    unsafe_allow_html=True
+)
+
+st.sidebar.caption("Analisis Sentimen Pengguna")
+
+st.sidebar.markdown("---")
+
+menu = st.sidebar.radio(
+    "MENU UTAMA",
+    [
+        "🏠 Beranda",
+        "📊 Persentase Sentimen",
+        "📈 Diagram Sentimen",
+        "☁️ Word Cloud",
+        "🔤 Frekuensi Kata",
+        "💬 Data Komentar",
+        "📥 Download Hasil Analisis"
+    ]
+)
+
+st.sidebar.markdown("---")
+
+st.sidebar.info(
+    "Dashboard Analisis Sentimen "
+    "Komentar Pengguna Aplikasi VIU."
+)
+
+# ==========================================
+# 7. HALAMAN BERANDA
+# ==========================================
+
+if menu == "🏠 Beranda":
+
+    st.markdown("""
+    <div class="hero">
+        <h1>VIU SENTIMENT DASHBOARD</h1>
+        <p>Dashboard Analisis Sentimen Komentar Pengguna Aplikasi VIU</p>
+        <p>Visualisasi data komentar berdasarkan rating pengguna.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="section-title">Ringkasan Analisis</div>',
+        unsafe_allow_html=True
+    )
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        st.markdown(f"""
+        <div class="stat-card">
+            <div class="stat-title">TOTAL KOMENTAR</div>
+            <div class="stat-value">{total:,}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c2:
+        st.markdown(f"""
+        <div class="stat-card">
+            <div class="stat-title">KOMENTAR NEGATIF</div>
+            <div class="stat-value">{negatif:,}</div>
+            <div class="stat-title">{persen_negatif:.2f}%</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c3:
+        st.markdown(f"""
+        <div class="stat-card">
+            <div class="stat-title">KOMENTAR POSITIF</div>
+            <div class="stat-value">{positif:,}</div>
+            <div class="stat-title">{persen_positif:.2f}%</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    st.subheader("Selamat Datang!")
+
+    st.write("""
+    Dashboard ini digunakan untuk menganalisis sentimen
+    komentar pengguna aplikasi VIU berdasarkan rating
+    yang diberikan.
+
+    Silakan pilih menu di sebelah kiri untuk melihat
+    hasil analisis secara lebih lengkap.
+    """)
+
+    st.markdown("""
+    **Keterangan klasifikasi:**
+    - Rating 1 bintang = Sentimen Negatif
+    - Rating 5 bintang = Sentimen Positif
+    """)
+
+# ==========================================
+# 8. HALAMAN PERSENTASE SENTIMEN
+# ==========================================
+
+elif menu == "📊 Persentase Sentimen":
+
+    st.title("📊 Persentase Sentimen")
+
+    st.write(
+        "Berikut merupakan persentase komentar positif "
+        "dan negatif berdasarkan rating pengguna."
+    )
+
+    c1, c2 = st.columns(2)
+
+    c1.metric(
+        "Sentimen Negatif",
+        f"{persen_negatif:.2f}%",
+        f"{negatif:,} komentar"
+    )
+
+    c2.metric(
+        "Sentimen Positif",
+        f"{persen_positif:.2f}%",
+        f"{positif:,} komentar"
+    )
+
+    st.markdown("---")
+
+    st.subheader("Kesimpulan Persentase")
+
+    if persen_negatif > persen_positif:
+        st.warning(
+            "Komentar negatif lebih banyak dibandingkan "
+            "komentar positif."
+        )
+
+    elif persen_positif > persen_negatif:
+        st.success(
+            "Komentar positif lebih banyak dibandingkan "
+            "komentar negatif."
+        )
+
+    else:
+        st.info(
+            "Jumlah komentar positif dan negatif sama."
+        )
+
+# ==========================================
+# 9. HALAMAN DIAGRAM SENTIMEN
+# ==========================================
+
+elif menu == "📈 Diagram Sentimen":
+
+    st.title("📈 Diagram Distribusi Sentimen")
+
+    st.write(
+        "Diagram berikut menunjukkan perbandingan "
+        "komentar positif dan negatif."
+    )
+
+    if total > 0:
+
+        fig, ax = plt.subplots(figsize=(7, 5))
+
+        fig.patch.set_facecolor("#211a32")
+        ax.set_facecolor("#211a32")
+
+        ax.pie(
+            [negatif, positif],
+            labels=["Negatif", "Positif"],
+            autopct="%1.2f%%",
+            startangle=90,
+            colors=["#ed5475", "#42c9a5"],
+            textprops={
+                "color": "white",
+                "fontsize": 12
+            },
+            wedgeprops={
+                "width": 0.42,
+                "edgecolor": "#211a32"
+            }
+        )
+
+        ax.text(
+            0, 0,
+            f"{total}\nKomentar",
+            ha="center",
+            va="center",
+            color="white",
+            fontsize=15,
+            fontweight="bold"
+        )
+
+        ax.axis("equal")
+
+        st.pyplot(fig)
+        plt.close(fig)
+
+    else:
+        st.warning("Tidak ada data sentimen.")
+
+# ==========================================
+# 10. HALAMAN WORD CLOUD
+# ==========================================
+
+elif menu == "☁️ Word Cloud":
+
+    st.title("☁️ Word Cloud")
+
+    st.write(
+        "Visualisasi kata-kata yang paling sering muncul "
+        "dalam komentar pengguna aplikasi VIU."
+    )
+
     if kata_bersih:
+
         wc = WordCloud(
             width=1200,
             height=600,
@@ -303,140 +417,170 @@ with col1:
             collocations=False
         ).generate(" ".join(kata_bersih))
 
-        fig, ax = plt.subplots(figsize=(10, 5))
+        fig, ax = plt.subplots(figsize=(12, 6))
+
         fig.patch.set_facecolor("#211a32")
-        ax.imshow(wc, interpolation="bilinear")
+
+        ax.imshow(
+            wc,
+            interpolation="bilinear"
+        )
+
         ax.axis("off")
+
         st.pyplot(fig)
         plt.close(fig)
+
+        st.info(
+            "Semakin besar ukuran kata, semakin sering "
+            "kata tersebut muncul dalam komentar."
+        )
+
     else:
-        st.info("Tidak ada kata yang dapat ditampilkan.")
+        st.warning("Tidak ada kata yang dapat ditampilkan.")
 
-with col2:
-    st.markdown('<div class="info-card">', unsafe_allow_html=True)
-    st.markdown("### Tentang Word Cloud")
+# ==========================================
+# 11. HALAMAN FREKUENSI KATA
+# ==========================================
+
+elif menu == "🔤 Frekuensi Kata":
+
+    st.title("🔤 Frekuensi Kata Terbanyak")
+
     st.write(
-        "Word Cloud menampilkan kata-kata yang paling sering "
-        "muncul dalam komentar pengguna. Semakin besar ukuran "
-        "kata, semakin sering kata tersebut ditemukan."
-    )
-    st.markdown('</div>', unsafe_allow_html=True)
-
-st.markdown("---")
-
-# ==========================================
-# FREKUENSI KATA
-# ==========================================
-
-st.markdown('<div class="section-title">Frekuensi Kata Terbanyak</div>',
-            unsafe_allow_html=True)
-
-frekuensi = Counter(kata_bersih)
-
-df_kata = pd.DataFrame(
-    frekuensi.most_common(15),
-    columns=["Kata", "Jumlah Kemunculan"]
-)
-
-if not df_kata.empty:
-    fig, ax = plt.subplots(figsize=(10, 5))
-    fig.patch.set_facecolor("#211a32")
-    ax.set_facecolor("#211a32")
-
-    ax.barh(
-        df_kata["Kata"][::-1],
-        df_kata["Jumlah Kemunculan"][::-1],
-        color="#a879e8"
+        "Berikut merupakan 15 kata yang paling sering "
+        "muncul dalam komentar pengguna."
     )
 
-    ax.set_xlabel("Jumlah Kemunculan", color="white")
-    ax.tick_params(colors="white")
-    ax.spines["bottom"].set_color("#777777")
-    ax.spines["left"].set_color("#777777")
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    if not df_kata.empty:
 
-    st.pyplot(fig)
-    plt.close(fig)
+        fig, ax = plt.subplots(figsize=(10, 6))
 
-    st.dataframe(df_kata, use_container_width=True, hide_index=True)
-else:
-    st.info("Belum ada frekuensi kata.")
+        fig.patch.set_facecolor("#211a32")
+        ax.set_facecolor("#211a32")
 
-st.markdown("---")
+        ax.barh(
+            df_kata["Kata"][::-1],
+            df_kata["Jumlah Kemunculan"][::-1],
+            color="#a879e8"
+        )
 
-# ==========================================
-# DATA KOMENTAR
-# ==========================================
+        ax.set_xlabel(
+            "Jumlah Kemunculan",
+            color="white"
+        )
 
-st.markdown('<div class="section-title">Data Komentar Pengguna</div>',
-            unsafe_allow_html=True)
+        ax.tick_params(colors="white")
 
-filter_sentimen = st.selectbox(
-    "Filter berdasarkan sentimen",
-    ["Semua", "Negatif", "Positif"]
-)
+        ax.spines["bottom"].set_color("#777777")
+        ax.spines["left"].set_color("#777777")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
 
-if filter_sentimen == "Semua":
-    data_tampil = data
-else:
-    data_tampil = data[data["sentimen"] == filter_sentimen]
+        st.pyplot(fig)
+        plt.close(fig)
 
-st.caption(f"Menampilkan {len(data_tampil)} komentar")
+        st.subheader("Tabel Frekuensi Kata")
 
-st.dataframe(
-    data_tampil[["komentar", "rating", "sentimen"]],
-    use_container_width=True,
-    hide_index=True
-)
+        st.dataframe(
+            df_kata,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    else:
+        st.warning("Belum ada frekuensi kata.")
 
 # ==========================================
-# DOWNLOAD HASIL ANALISIS
+# 12. HALAMAN DATA KOMENTAR
 # ==========================================
 
-st.markdown("---")
+elif menu == "💬 Data Komentar":
 
-st.markdown('<div class="section-title">Unduh Hasil Analisis</div>',
-            unsafe_allow_html=True)
+    st.title("💬 Data Komentar Pengguna")
 
-output = BytesIO()
-
-with pd.ExcelWriter(output, engine="openpyxl") as writer:
-
-    data.to_excel(
-        writer,
-        sheet_name="Data Sentimen",
-        index=False
+    st.write(
+        "Halaman ini menampilkan komentar pengguna "
+        "beserta hasil klasifikasi sentimennya."
     )
 
-    pd.DataFrame({
-        "Kategori": ["Negatif", "Positif"],
-        "Jumlah": [negatif, positif],
-        "Persentase": [
-            round(persen_negatif, 2),
-            round(persen_positif, 2)
+    filter_sentimen = st.selectbox(
+        "Filter berdasarkan sentimen",
+        ["Semua", "Negatif", "Positif"]
+    )
+
+    if filter_sentimen == "Semua":
+        data_tampil = data
+
+    else:
+        data_tampil = data[
+            data["sentimen"] == filter_sentimen
         ]
-    }).to_excel(
-        writer,
-        sheet_name="Hasil Sentimen",
-        index=False
+
+    st.caption(
+        f"Menampilkan {len(data_tampil)} komentar"
     )
 
-    df_kata.to_excel(
-        writer,
-        sheet_name="Frekuensi Kata",
-        index=False
+    st.dataframe(
+        data_tampil[["komentar", "rating", "sentimen"]],
+        use_container_width=True,
+        hide_index=True
     )
-
-st.download_button(
-    label="Download Hasil Analisis Excel",
-    data=output.getvalue(),
-    file_name="Hasil_Analisis_VIU.xlsx",
-    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-)
 
 # ==========================================
-# FOOTER
+# 13. HALAMAN DOWNLOAD HASIL ANALISIS
+# ==========================================
+
+elif menu == "📥 Download Hasil Analisis":
+
+    st.title("📥 Download Hasil Analisis")
+
+    st.write("""
+    Kamu dapat mengunduh hasil analisis sentimen
+    dalam format Excel.
+    """)
+
+    output = BytesIO()
+
+    with pd.ExcelWriter(
+        output,
+        engine="openpyxl"
+    ) as writer:
+
+        data.to_excel(
+            writer,
+            sheet_name="Data Sentimen",
+            index=False
+        )
+
+        pd.DataFrame({
+            "Kategori": ["Negatif", "Positif"],
+            "Jumlah": [negatif, positif],
+            "Persentase": [
+                round(persen_negatif, 2),
+                round(persen_positif, 2)
+            ]
+        }).to_excel(
+            writer,
+            sheet_name="Hasil Sentimen",
+            index=False
+        )
+
+        df_kata.to_excel(
+            writer,
+            sheet_name="Frekuensi Kata",
+            index=False
+        )
+
+    st.download_button(
+        label="📥 Download Hasil Analisis Excel",
+        data=output.getvalue(),
+        file_name="Hasil_Analisis_VIU.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+# ==========================================
+# 14. FOOTER
 # ==========================================
 
 st.markdown("---")
@@ -448,3 +592,4 @@ st.markdown("""
     <small>Proyek Informatika Sosial</small>
 </div>
 """, unsafe_allow_html=True)
+```
