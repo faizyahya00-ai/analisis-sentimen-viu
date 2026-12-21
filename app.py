@@ -1,3 +1,8 @@
+# ============================================================
+# VIU SENTIMENT DASHBOARD
+# Dashboard Analisis Sentimen dan Prediksi Teks Multilingual
+# ============================================================
+
 import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -13,25 +18,23 @@ from Sastrawi.StopWordRemover.StopWordRemoverFactory import (
 from transformers import pipeline
 
 
-# =====================================================
+# ============================================================
 # 1. KONFIGURASI HALAMAN
-# =====================================================
+# ============================================================
 
 st.set_page_config(
     page_title="VIU Sentiment Dashboard",
-    page_icon=None,
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 
-# =====================================================
-# 2. DESAIN WEBSITE
-# =====================================================
+# ============================================================
+# 2. CUSTOM CSS
+# ============================================================
 
 st.markdown("""
 <style>
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
@@ -41,20 +44,21 @@ html, body, [class*="css"] {
 .stApp {
     background: linear-gradient(
         135deg,
-        #100D1C 0%,
-        #171126 55%,
-        #21143A 100%
+        #100D1C,
+        #171126,
+        #21143A
     );
     color: #F5F1FF;
 }
 
 [data-testid="stSidebar"] {
-    background: #100C1B;
+    background-color: #100C1B;
     border-right: 1px solid #302344;
 }
 
-[data-testid="stSidebar"] > div:first-child {
-    padding-top: 2rem;
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label {
+    color: #D8C9EA;
 }
 
 .main-title {
@@ -65,68 +69,37 @@ html, body, [class*="css"] {
 }
 
 .subtitle {
-    color: #B7A9CD;
+    color: #B9A9CE;
     font-size: 14px;
-    margin-bottom: 25px;
 }
 
 .hero {
     background: linear-gradient(
-        120deg,
+        110deg,
         #6C35A8,
         #32145E
     );
-    padding: 32px;
+    padding: 30px;
     border-radius: 18px;
-    margin-bottom: 25px;
     border: 1px solid #8050B7;
+    margin-bottom: 25px;
 }
 
-.hero h1 {
-    color: white;
+.hero-title {
     font-size: 30px;
     font-weight: 800;
-    margin-bottom: 8px;
+    color: #FFFFFF;
 }
 
-.hero p {
+.hero-description {
     color: #E7D9F7;
     font-size: 14px;
 }
 
-.metric-card {
-    background: #211832;
-    border: 1px solid #3C2B54;
-    border-radius: 15px;
-    padding: 22px;
-    min-height: 125px;
-}
-
-.metric-label {
-    color: #B9A9CE;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.metric-value {
-    color: white;
-    font-size: 29px;
-    font-weight: 800;
-    margin-top: 10px;
-}
-
-.metric-positive {
-    color: #65D6A0;
-}
-
-.metric-negative {
-    color: #FF7D91;
-}
-
-.section-title {
-    color: #FFFFFF;
-    font-size: 21px;
+.section-heading {
+    font-size: 22px;
     font-weight: 700;
+    color: #FFFFFF;
     margin-top: 25px;
     margin-bottom: 15px;
 }
@@ -134,8 +107,8 @@ html, body, [class*="css"] {
 div[data-testid="stMetric"] {
     background: #211832;
     border: 1px solid #3C2B54;
-    padding: 18px;
     border-radius: 14px;
+    padding: 18px;
 }
 
 div[data-testid="stMetricLabel"] {
@@ -143,7 +116,7 @@ div[data-testid="stMetricLabel"] {
 }
 
 div[data-testid="stMetricValue"] {
-    color: white;
+    color: #FFFFFF;
 }
 
 .stButton > button {
@@ -154,8 +127,7 @@ div[data-testid="stMetricValue"] {
     );
     color: white;
     border: none;
-    border-radius: 10px;
-    padding: 10px 22px;
+    border-radius: 9px;
     font-weight: 600;
     min-height: 43px;
 }
@@ -173,10 +145,10 @@ div[data-testid="stMetricValue"] {
     border-radius: 10px;
 }
 
-.stSelectbox div[data-baseweb="select"] > div {
+.stTextInput input {
     background: #211832;
-    border-color: #594174;
     color: white;
+    border: 1px solid #594174;
 }
 
 [data-testid="stDataFrame"] {
@@ -192,9 +164,9 @@ hr {
 """, unsafe_allow_html=True)
 
 
-# =====================================================
-# 3. FUNGSI PEMBERSIHAN KOMENTAR
-# =====================================================
+# ============================================================
+# 3. PENGATURAN STOPWORD
+# ============================================================
 
 factory = StopWordRemoverFactory()
 stop_words = set(factory.get_stop_words())
@@ -207,6 +179,10 @@ stop_words.update([
 ])
 
 
+# ============================================================
+# 4. FUNGSI MEMBERSIHKAN KOMENTAR
+# ============================================================
+
 def bersihkan_teks(teks):
 
     if pd.isna(teks):
@@ -215,7 +191,8 @@ def bersihkan_teks(teks):
     teks = str(teks).lower()
 
     teks = re.sub(r"http\S+|www\S+", " ", teks)
-    teks = re.sub(r"[^a-zA-ZÀ-ÿ\s]", " ", teks)
+
+    teks = re.sub(r"[^\w\s]", " ", teks)
 
     kata = teks.split()
 
@@ -227,9 +204,9 @@ def bersihkan_teks(teks):
     return " ".join(kata_bersih)
 
 
-# =====================================================
-# 4. PROSES DATA EXCEL
-# =====================================================
+# ============================================================
+# 5. FUNGSI MEMPROSES DATA EXCEL
+# ============================================================
 
 def proses_data(file):
 
@@ -242,6 +219,7 @@ def proses_data(file):
     ]
 
     for kolom in kolom_wajib:
+
         if kolom not in data.columns:
             raise ValueError(
                 f"Kolom '{kolom}' tidak ditemukan dalam Excel."
@@ -271,11 +249,11 @@ def proses_data(file):
     return data
 
 
-# =====================================================
-# 5. MODEL PREDIKSI MULTILINGUAL
-# =====================================================
+# ============================================================
+# 6. MODEL SENTIMEN MULTILINGUAL
+# ============================================================
 
-@st.cache_resource(show_spinner="Memuat model analisis sentimen...")
+@st.cache_resource(show_spinner=False)
 def load_model():
 
     device = 0 if torch.cuda.is_available() else -1
@@ -288,6 +266,10 @@ def load_model():
 
     return model
 
+
+# ============================================================
+# 7. FUNGSI PREDIKSI SENTIMEN
+# ============================================================
 
 def prediksi_sentimen(teks):
 
@@ -315,7 +297,9 @@ def prediksi_sentimen(teks):
     total = positif + negatif
 
     if total <= 0:
-        raise ValueError("Model tidak menghasilkan skor sentimen.")
+        raise ValueError(
+            "Model tidak menghasilkan skor prediksi."
+        )
 
     persen_positif = positif / total * 100
     persen_negatif = negatif / total * 100
@@ -326,26 +310,35 @@ def prediksi_sentimen(teks):
         else "Negatif"
     )
 
+    # Perbandingan skor mentah model
+    total_semua = positif + negatif + netral
+
+    netral_lebih_dominan = (
+        netral > max(positif, negatif)
+    )
+
     return {
         "positif": persen_positif,
         "negatif": persen_negatif,
         "netral_asli": netral,
-        "kesimpulan": kesimpulan
+        "total_semua": total_semua,
+        "kesimpulan": kesimpulan,
+        "netral_dominan": netral_lebih_dominan
     }
 
 
-# =====================================================
-# 6. SIDEBAR DAN NAVIGASI
-# =====================================================
+# ============================================================
+# 8. SIDEBAR DAN NAVIGASI
+# ============================================================
 
 with st.sidebar:
 
     st.markdown("""
-    <div style="padding: 10px 5px 25px 5px;">
+    <div style="padding: 10px 5px 20px 5px;">
         <div style="
-            font-size: 24px;
+            font-size: 25px;
             font-weight: 800;
-            color: #FFFFFF;
+            color: white;
             letter-spacing: 1px;">
             VIU ANALYTICS
         </div>
@@ -358,43 +351,44 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("---")
+    st.divider()
 
     menu = st.radio(
-        "NAVIGASI",
+        "MENU NAVIGASI",
         [
             "Dashboard",
             "Data Komentar",
             "Visualisasi Sentimen",
             "Uji Sentimen Teks"
-        ],
-        label_visibility="visible"
+        ]
     )
 
-    st.markdown("---")
+    st.divider()
 
     st.caption("VIU SENTIMENT ANALYSIS")
     st.caption("Multilingual Text Classification")
 
 
-# =====================================================
-# 7. HEADER UTAMA
-# =====================================================
+# ============================================================
+# 9. HEADER WEBSITE
+# ============================================================
 
 st.markdown("""
 <div class="hero">
-    <h1>VIU Sentiment Dashboard</h1>
-    <p>
+    <div class="hero-title">
+        VIU Sentiment Dashboard
+    </div>
+    <div class="hero-description">
         Platform analisis sentimen komentar pengguna Viu
         dengan visualisasi data dan prediksi teks multilingual.
-    </p>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
 
-# =====================================================
-# 8. UPLOAD DATA
-# =====================================================
+# ============================================================
+# 10. UPLOAD FILE EXCEL
+# ============================================================
 
 with st.sidebar:
 
@@ -402,54 +396,56 @@ with st.sidebar:
 
     file_excel = st.file_uploader(
         "Unggah file Excel",
-        type=["xlsx", "xls"]
+        type=["xlsx", "xls"],
+        key="upload_excel"
     )
 
     if file_excel is not None:
 
         try:
+
             data_baru = proses_data(file_excel)
+
             st.session_state["data_viu"] = data_baru
+
             st.success("Dataset berhasil dimuat.")
 
         except Exception as e:
+
             st.error(f"Gagal membaca file: {e}")
 
 
-# Mengambil data dari session
+# ============================================================
+# 11. MEMANGGIL DATA
+# ============================================================
+
 df = st.session_state.get("data_viu", None)
 
 
-# =====================================================
-# 9. HALAMAN JIKA DATA BELUM DIUNGGAH
-# =====================================================
+# ============================================================
+# 12. TAMPILAN JIKA DATA BELUM TERSEDIA
+# ============================================================
 
 if df is None:
 
-    st.markdown("""
-    <div style="
-        background: #211832;
-        border: 1px solid #49345F;
-        border-radius: 15px;
-        padding: 35px;
-        text-align: center;
-        margin-top: 20px;">
-        <h2 style="color: white;">
-            Selamat Datang di VIU Analytics
-        </h2>
-        <p style="color: #B9A9CE;">
-            Silakan unggah file Excel hasil scraping Viu
-            melalui panel Dataset di sebelah kiri.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.title("Selamat Datang di VIU Analytics")
+
+    st.write(
+        "Silakan unggah file Excel hasil scraping Viu "
+        "melalui bagian Dataset pada sidebar."
+    )
+
+    st.info(
+        "File Excel harus memiliki kolom "
+        "nama_pengguna, komentar, dan rating."
+    )
 
     st.stop()
 
 
-# =====================================================
-# 10. DATA SENTIMEN
-# =====================================================
+# ============================================================
+# 13. MENGHITUNG SENTIMEN
+# ============================================================
 
 df_terklasifikasi = df[
     df["sentimen"].isin(["Positif", "Negatif"])
@@ -467,58 +463,58 @@ jumlah_negatif = (
 
 jumlah_diketahui = len(df_terklasifikasi)
 
+jumlah_tidak_diketahui = (
+    jumlah_total - jumlah_diketahui
+)
+
 persen_positif = (
     jumlah_positif / jumlah_diketahui * 100
-    if jumlah_diketahui else 0
+    if jumlah_diketahui > 0 else 0
 )
 
 persen_negatif = (
     jumlah_negatif / jumlah_diketahui * 100
-    if jumlah_diketahui else 0
+    if jumlah_diketahui > 0 else 0
 )
 
 
-# =====================================================
-# 11. HALAMAN DASHBOARD
-# =====================================================
+# ============================================================
+# 14. HALAMAN DASHBOARD
+# ============================================================
 
 if menu == "Dashboard":
 
     st.markdown(
-        '<div class="section-title">Ringkasan Analisis</div>',
+        '<div class="section-heading">Ringkasan Analisis</div>',
         unsafe_allow_html=True
     )
 
     col1, col2, col3, col4 = st.columns(4)
 
-    with col1:
-        st.metric(
-            "Total Komentar",
-            f"{jumlah_total:,}"
-        )
+    col1.metric(
+        "Total Komentar",
+        f"{jumlah_total:,}"
+    )
 
-    with col2:
-        st.metric(
-            "Komentar Positif",
-            f"{jumlah_positif:,}",
-            f"{persen_positif:.2f}%"
-        )
+    col2.metric(
+        "Komentar Positif",
+        f"{jumlah_positif:,}",
+        f"{persen_positif:.2f}%"
+    )
 
-    with col3:
-        st.metric(
-            "Komentar Negatif",
-            f"{jumlah_negatif:,}",
-            f"{persen_negatif:.2f}%"
-        )
+    col3.metric(
+        "Komentar Negatif",
+        f"{jumlah_negatif:,}",
+        f"{persen_negatif:.2f}%"
+    )
 
-    with col4:
-        st.metric(
-            "Tidak Diketahui",
-            f"{jumlah_total - jumlah_diketahui:,}"
-        )
+    col4.metric(
+        "Tidak Diketahui",
+        f"{jumlah_tidak_diketahui:,}"
+    )
 
     st.markdown(
-        '<div class="section-title">Distribusi Sentimen</div>',
+        '<div class="section-heading">Distribusi Sentimen</div>',
         unsafe_allow_html=True
     )
 
@@ -535,47 +531,48 @@ if menu == "Dashboard":
             autopct="%1.1f%%",
             startangle=90,
             colors=["#65D6A0", "#FF7D91"],
-            textprops={"color": "white", "fontsize": 11},
+            textprops={"color": "white"},
             wedgeprops={"width": 0.42}
         )
 
         ax.set_title(
             "Persentase Sentimen Komentar Viu",
             color="white",
-            fontsize=14,
-            pad=20
+            fontsize=14
         )
 
         st.pyplot(fig)
         plt.close(fig)
 
     else:
-        st.info("Belum ada komentar dengan rating 1 atau 5.")
+
+        st.info(
+            "Belum tersedia komentar dengan rating 1 atau 5."
+        )
 
     st.markdown(
-        '<div class="section-title">Informasi Dataset</div>',
+        '<div class="section-heading">Informasi Dataset</div>',
         unsafe_allow_html=True
     )
 
     st.write(
-        "Dataset berisi",
-        f"**{jumlah_total:,} komentar**",
-        "hasil scraping aplikasi Viu."
+        f"Jumlah data komentar yang dianalisis: **{jumlah_total:,}**"
     )
 
-    st.caption(
-        "Klasifikasi berdasarkan rating: 1 = Negatif dan 5 = Positif."
+    st.write(
+        "Rating 1 dikategorikan sebagai Negatif, "
+        "sedangkan rating 5 dikategorikan sebagai Positif."
     )
 
 
-# =====================================================
-# 12. HALAMAN DATA KOMENTAR
-# =====================================================
+# ============================================================
+# 15. HALAMAN DATA KOMENTAR
+# ============================================================
 
 elif menu == "Data Komentar":
 
     st.markdown(
-        '<div class="section-title">Data Komentar Pengguna</div>',
+        '<div class="section-heading">Data Komentar Pengguna</div>',
         unsafe_allow_html=True
     )
 
@@ -590,17 +587,25 @@ elif menu == "Data Komentar":
         mask = (
             data_tampil["nama_pengguna"]
             .astype(str)
-            .str.contains(pencarian, case=False, na=False)
+            .str.contains(
+                pencarian,
+                case=False,
+                na=False
+            )
             |
             data_tampil["komentar"]
             .astype(str)
-            .str.contains(pencarian, case=False, na=False)
+            .str.contains(
+                pencarian,
+                case=False,
+                na=False
+            )
         )
 
         data_tampil = data_tampil[mask]
 
     filter_sentimen = st.selectbox(
-        "Filter sentimen",
+        "Filter berdasarkan sentimen",
         [
             "Semua",
             "Positif",
@@ -634,13 +639,13 @@ elif menu == "Data Komentar":
     )
 
     st.caption(
-        f"Menampilkan {len(data_tampil):,} data komentar."
+        f"Jumlah data yang ditampilkan: {len(data_tampil):,}"
     )
 
-    hasil_excel = io.BytesIO()
+    output_excel = io.BytesIO()
 
     with pd.ExcelWriter(
-        hasil_excel,
+        output_excel,
         engine="openpyxl"
     ) as writer:
 
@@ -650,22 +655,24 @@ elif menu == "Data Komentar":
             index=False
         )
 
+    output_excel.seek(0)
+
     st.download_button(
-        "Unduh Data Excel",
-        data=hasil_excel.getvalue(),
+        label="Unduh Data Excel",
+        data=output_excel,
         file_name="Data_Komentar_VIU.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
 
-# =====================================================
-# 13. HALAMAN VISUALISASI SENTIMEN
-# =====================================================
+# ============================================================
+# 16. HALAMAN VISUALISASI SENTIMEN
+# ============================================================
 
 elif menu == "Visualisasi Sentimen":
 
     st.markdown(
-        '<div class="section-title">Visualisasi Sentimen</div>',
+        '<div class="section-heading">Visualisasi Sentimen</div>',
         unsafe_allow_html=True
     )
 
@@ -693,8 +700,7 @@ elif menu == "Visualisasi Sentimen":
             )
 
             ax.tick_params(colors="white")
-            ax.spines["bottom"].set_color("#594174")
-            ax.spines["left"].set_color("#594174")
+
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
 
@@ -725,10 +731,15 @@ elif menu == "Visualisasi Sentimen":
             plt.close(fig)
 
     else:
-        st.info("Belum tersedia data sentimen untuk divisualisasikan.")
+
+        st.info(
+            "Belum tersedia data sentimen untuk divisualisasikan."
+        )
+
+    # WORD CLOUD
 
     st.markdown(
-        '<div class="section-title">Word Cloud</div>',
+        '<div class="section-heading">Word Cloud</div>',
         unsafe_allow_html=True
     )
 
@@ -750,21 +761,32 @@ elif menu == "Visualisasi Sentimen":
         fig, ax = plt.subplots(figsize=(14, 6))
 
         fig.patch.set_facecolor("#211832")
-        ax.imshow(wordcloud, interpolation="bilinear")
+
+        ax.imshow(
+            wordcloud,
+            interpolation="bilinear"
+        )
+
         ax.axis("off")
 
         st.pyplot(fig)
         plt.close(fig)
 
     else:
-        st.info("Tidak ada kata yang dapat ditampilkan.")
+
+        st.info(
+            "Tidak ada kata yang dapat ditampilkan."
+        )
+
+    # FREKUENSI KATA
 
     st.markdown(
-        '<div class="section-title">15 Kata Paling Sering Muncul</div>',
+        '<div class="section-heading">15 Kata Paling Sering Muncul</div>',
         unsafe_allow_html=True
     )
 
     daftar_kata = seluruh_komentar.split()
+
     frekuensi = Counter(daftar_kata).most_common(15)
 
     if frekuensi:
@@ -791,10 +813,9 @@ elif menu == "Visualisasi Sentimen":
         )
 
         ax.tick_params(colors="white")
+
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-        ax.spines["bottom"].set_color("#594174")
-        ax.spines["left"].set_color("#594174")
 
         st.pyplot(fig)
         plt.close(fig)
@@ -806,43 +827,35 @@ elif menu == "Visualisasi Sentimen":
         )
 
     else:
-        st.info("Belum tersedia frekuensi kata.")
+
+        st.info(
+            "Belum tersedia frekuensi kata."
+        )
 
 
-# =====================================================
-# 14. HALAMAN UJI SENTIMEN TEKS BEBAS
-# =====================================================
+# ============================================================
+# 17. HALAMAN UJI SENTIMEN TEKS BEBAS
+# ============================================================
 
 elif menu == "Uji Sentimen Teks":
 
     st.markdown(
-        '<div class="section-title">Uji Sentimen Teks Bebas</div>',
+        '<div class="section-heading">Uji Sentimen Teks Bebas</div>',
         unsafe_allow_html=True
     )
 
-    st.markdown("""
-    <div style="
-        background: #211832;
-        border: 1px solid #49345F;
-        border-radius: 15px;
-        padding: 23px;
-        margin-bottom: 20px;">
+    st.write(
+        "Masukkan kalimat atau komentar untuk mengetahui "
+        "kecenderungan sentimennya."
+    )
 
-        <h3 style="color: white; margin-top: 0;">
-            Analisis Sentimen Multilingual
-        </h3>
-
-        <p style="color: #B9A9CE;">
-            Masukkan komentar atau kalimat dalam bahasa
-            yang didukung model. Sistem akan menganalisis
-            kecenderungan sentimen teks tersebut.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.caption(
+        "Gunakan bahasa yang didukung oleh model multilingual."
+    )
 
     teks_input = st.text_area(
         "Masukkan kalimat yang ingin dianalisis",
-        placeholder="Contoh: The story is amazing and the acting is excellent.",
+        placeholder="Contoh: Film ini memiliki cerita yang sangat menarik.",
         height=150
     )
 
@@ -862,7 +875,7 @@ elif menu == "Uji Sentimen Teks":
             try:
 
                 with st.spinner(
-                    "Sedang menganalisis kalimat..."
+                    "Model sedang menganalisis teks..."
                 ):
 
                     hasil_prediksi = prediksi_sentimen(
@@ -870,47 +883,28 @@ elif menu == "Uji Sentimen Teks":
                     )
 
                 st.markdown(
-                    '<div class="section-title">Hasil Analisis</div>',
+                    '<div class="section-heading">Hasil Analisis</div>',
                     unsafe_allow_html=True
                 )
 
-                st.markdown(
-                    f"""
-                    <div style="
-                        background: #211832;
-                        border: 1px solid #49345F;
-                        padding: 20px;
-                        border-radius: 12px;
-                        margin-bottom: 20px;">
-                        <p style="color: #B9A9CE; font-size: 13px;">
-                            Kalimat yang dianalisis
-                        </p>
-                        <p style="color: white; font-size: 16px;">
-                            {teks_input}
-                        </p>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+                st.markdown("**Kalimat yang dianalisis:**")
+
+                st.info(teks_input)
 
                 col1, col2 = st.columns(2)
 
-                with col1:
+                col1.metric(
+                    "Sentimen Positif",
+                    f"{hasil_prediksi['positif']:.2f}%"
+                )
 
-                    st.metric(
-                        "Sentimen Positif",
-                        f"{hasil_prediksi['positif']:.2f}%"
-                    )
-
-                with col2:
-
-                    st.metric(
-                        "Sentimen Negatif",
-                        f"{hasil_prediksi['negatif']:.2f}%"
-                    )
+                col2.metric(
+                    "Sentimen Negatif",
+                    f"{hasil_prediksi['negatif']:.2f}%"
+                )
 
                 st.markdown(
-                    '<div class="section-title">Kesimpulan</div>',
+                    '<div class="section-heading">Kesimpulan</div>',
                     unsafe_allow_html=True
                 )
 
@@ -926,48 +920,43 @@ elif menu == "Uji Sentimen Teks":
                         "Hasil analisis menunjukkan kecenderungan NEGATIF."
                     )
 
-                if hasil_prediksi["netral_asli"] > max(
-                    hasil_prediksi["positif"],
-                    hasil_prediksi["negatif"]
-                ) * (
-                    hasil_prediksi["positif"]
-                    + hasil_prediksi["negatif"]
-                ) / 100:
+                if hasil_prediksi["netral_dominan"]:
 
                     st.warning(
-                        "Catatan: model menunjukkan kecenderungan netral. "
+                        "Model mendeteksi kecenderungan netral. "
                         "Karena fitur ini hanya menampilkan dua kategori, "
-                        "hasil tetap ditampilkan sebagai positif atau negatif."
+                        "hasil tetap ditampilkan sebagai Positif atau Negatif."
                     )
 
                 st.caption(
-                    "Persentase positif dan negatif merupakan skor yang "
-                    "dinormalisasi dari dua kategori tersebut, bukan "
-                    "probabilitas mentah model."
+                    "Persentase merupakan normalisasi skor positif "
+                    "dan negatif. Nilai tersebut bukan probabilitas "
+                    "mentah model."
                 )
 
             except Exception as e:
 
                 st.error(
-                    f"Terjadi kesalahan saat melakukan prediksi: {e}"
+                    f"Terjadi kesalahan saat analisis: {e}"
                 )
 
 
-# =====================================================
-# 15. FOOTER
-# =====================================================
+# ============================================================
+# 18. FOOTER
+# ============================================================
 
-st.markdown("---")
+st.divider()
 
-st.markdown("""
-<div style="
-    text-align: center;
-    padding: 15px;
-    color: #8F7DA7;
-    font-size: 12px;">
-
-    VIU SENTIMENT DASHBOARD<br>
-    Sentiment Analysis and Multilingual Text Classification
-
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    """
+    <div style="
+        text-align: center;
+        color: #8F7DA7;
+        font-size: 12px;
+        padding: 15px 0;">
+        VIU SENTIMENT DASHBOARD<br>
+        Sentiment Analysis and Multilingual Text Classification
+    </div>
+    """,
+    unsafe_allow_html=True
+)
