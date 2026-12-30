@@ -6,4 +6,3 @@ wordcloud
 Sastrawi
 transformers
 torch
-
