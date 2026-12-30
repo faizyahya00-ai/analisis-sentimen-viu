@@ -1,32 +1,26 @@
-# ============================================================
-# VIU SENTIMENT DASHBOARD
-# Dashboard Analisis Sentimen dan Prediksi Teks Multilingual
-# ============================================================
-
 import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
 import re
-import os
-from collections import Counter
 from pathlib import Path
+from collections import Counter
+from io import BytesIO
 from wordcloud import WordCloud
 from Sastrawi.StopWordRemover.StopWordRemoverFactory import StopWordRemoverFactory
 from transformers import pipeline
 
 # ============================================================
-# KONFIGURASI WEBSITE
+# 1. KONFIGURASI WEBSITE
 # ============================================================
 
 st.set_page_config(
     page_title="VIU Sentiment Dashboard",
-    page_icon=None,
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 # ============================================================
-# DESAIN CSS
+# 2. DESAIN WEBSITE
 # ============================================================
 
 st.markdown("""
@@ -76,13 +70,6 @@ st.markdown("""
     font-weight: bold;
 }
 
-.section-title {
-    color: #d9baff;
-    font-size: 22px;
-    font-weight: bold;
-    margin-top: 15px;
-}
-
 div[data-testid="stMetric"] {
     background-color: #211936;
     padding: 15px;
@@ -107,12 +94,12 @@ div[data-testid="stMetric"] {
 h1, h2, h3 {
     color: #e2c8ff;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
+
 # ============================================================
-# STOPWORD DAN PEMBERSIHAN TEKS
+# 3. PEMBERSIHAN TEKS
 # ============================================================
 
 factory = StopWordRemoverFactory()
@@ -120,9 +107,7 @@ stop_words = set(factory.get_stop_words())
 
 stop_words.update([
     "yg", "aja", "sih", "nya", "nih", "deh",
-    "dong", "banget", "kok", "ya", "dan",
-    "di", "ke", "dari", "ini", "itu",
-    "aku", "saya", "kamu", "dia", "mereka",
+    "dong", "banget", "kok", "ya",
     "the", "is", "are", "was", "were",
     "a", "an", "of", "to", "for", "with"
 ])
@@ -144,7 +129,7 @@ def bersihkan_teks(teks):
 
 
 # ============================================================
-# MEMUAT DAN MEMPROSES DATASET EXCEL
+# 4. MEMPROSES DATASET EXCEL
 # ============================================================
 
 def proses_data(file_path):
@@ -153,19 +138,21 @@ def proses_data(file_path):
 
     data.columns = data.columns.str.strip().str.lower()
 
-    kolom_wajib = ["komentar", "rating"]
+    if "komentar" not in data.columns:
+        raise ValueError("Kolom komentar tidak ditemukan.")
 
-    for kolom in kolom_wajib:
-        if kolom not in data.columns:
-            raise ValueError(
-                f"Kolom '{kolom}' tidak ditemukan dalam dataset."
-            )
+    if "rating" not in data.columns:
+        raise ValueError("Kolom rating tidak ditemukan.")
 
-    data = data.dropna(subset=["komentar", "rating"]).copy()
+    data = data.dropna(
+        subset=["komentar", "rating"]
+    ).copy()
 
     data["komentar"] = data["komentar"].astype(str)
+
     data["rating"] = pd.to_numeric(
-        data["rating"], errors="coerce"
+        data["rating"],
+        errors="coerce"
     )
 
     data = data.dropna(subset=["rating"]).copy()
@@ -184,7 +171,7 @@ def proses_data(file_path):
 
 
 # ============================================================
-# MEMUAT DATASET VIU SECARA OTOMATIS
+# 5. MEMUAT DATASET SECARA OTOMATIS
 # ============================================================
 
 @st.cache_data
@@ -204,16 +191,16 @@ try:
     df = load_data_viu()
 
 except Exception as e:
-    st.error(f"Gagal memuat dataset Viu: {e}")
+    st.error(f"Gagal memuat dataset: {e}")
     st.info(
-        "Pastikan file data_viu.xlsx sudah tersedia "
-        "di repositori GitHub yang sama dengan app.py."
+        "Pastikan data_viu.xlsx berada dalam folder "
+        "yang sama dengan app.py."
     )
     st.stop()
 
 
 # ============================================================
-# PERHITUNGAN SENTIMEN
+# 6. PERHITUNGAN SENTIMEN
 # ============================================================
 
 total_data = len(df)
@@ -233,15 +220,136 @@ jumlah_tidak_diketahui = int(
 total_diketahui = jumlah_positif + jumlah_negatif
 
 if total_diketahui > 0:
-    persen_positif = jumlah_positif / total_diketahui * 100
-    persen_negatif = jumlah_negatif / total_diketahui * 100
+
+    persen_positif = (
+        jumlah_positif / total_diketahui
+    ) * 100
+
+    persen_negatif = (
+        jumlah_negatif / total_diketahui
+    ) * 100
+
 else:
     persen_positif = 0
     persen_negatif = 0
 
 
 # ============================================================
-# SIDEBAR MENU
+# 7. FUNGSI MEMBUAT FILE EXCEL
+# ============================================================
+
+def buat_excel(data):
+
+    output = BytesIO()
+
+    with pd.ExcelWriter(
+        output,
+        engine="openpyxl"
+    ) as writer:
+
+        data.to_excel(
+            writer,
+            index=False,
+            sheet_name="Data Sentimen"
+        )
+
+    output.seek(0)
+
+    return output.getvalue()
+
+
+# ============================================================
+# 8. MEMUAT MODEL MULTILINGUAL
+# ============================================================
+
+@st.cache_resource
+def load_model():
+
+    model = pipeline(
+        "text-classification",
+        model="Horizon-Labs/multilingual-sentiment-base",
+        tokenizer="Horizon-Labs/multilingual-sentiment-base",
+        device=-1
+    )
+
+    return model
+
+
+# ============================================================
+# 9. FUNGSI PREDIKSI SENTIMEN
+# ============================================================
+
+def prediksi_sentimen(teks):
+
+    model = load_model()
+
+    hasil = model(
+        teks,
+        truncation=True,
+        max_length=512,
+        top_k=None
+    )
+
+    if isinstance(hasil, list) and hasil:
+        if isinstance(hasil[0], list):
+            hasil = hasil[0]
+
+    skor_positif = 0.0
+    skor_negatif = 0.0
+    skor_netral = 0.0
+
+    for item in hasil:
+
+        label = item["label"].lower()
+        nilai = float(item["score"])
+
+        if "positive" in label or "positif" in label:
+            skor_positif = nilai
+
+        elif "negative" in label or "negatif" in label:
+            skor_negatif = nilai
+
+        elif "neutral" in label or "netral" in label:
+            skor_netral = nilai
+
+    # Pastikan label model dapat dikenali
+    if skor_positif == 0 and skor_negatif == 0:
+        raise ValueError(
+            "Label keluaran model tidak dikenali sebagai "
+            "positif, negatif, atau netral."
+        )
+
+    total_dua_kelas = skor_positif + skor_negatif
+
+    if total_dua_kelas > 0:
+
+        persen_pos = (
+            skor_positif / total_dua_kelas
+        ) * 100
+
+        persen_neg = (
+            skor_negatif / total_dua_kelas
+        ) * 100
+
+    else:
+        persen_pos = 0
+        persen_neg = 0
+
+    if skor_positif >= skor_negatif:
+        prediksi = "Positif"
+    else:
+        prediksi = "Negatif"
+
+    return (
+        prediksi,
+        persen_pos,
+        persen_neg,
+        skor_netral * 100
+    )
+
+
+# ============================================================
+# 10. SIDEBAR MENU
 # ============================================================
 
 with st.sidebar:
@@ -274,7 +382,7 @@ with st.sidebar:
 
 
 # ============================================================
-# HEADER WEBSITE
+# 11. HEADER WEBSITE
 # ============================================================
 
 st.markdown("""
@@ -289,7 +397,7 @@ st.markdown("""
 
 
 # ============================================================
-# MENU 1: DASHBOARD
+# 12. MENU DASHBOARD
 # ============================================================
 
 if menu == "Dashboard":
@@ -304,22 +412,13 @@ if menu == "Dashboard":
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
-        st.metric(
-            "Total Komentar",
-            f"{total_data:,}"
-        )
+        st.metric("Total Komentar", f"{total_data:,}")
 
     with col2:
-        st.metric(
-            "Sentimen Positif",
-            f"{jumlah_positif:,}"
-        )
+        st.metric("Sentimen Positif", f"{jumlah_positif:,}")
 
     with col3:
-        st.metric(
-            "Sentimen Negatif",
-            f"{jumlah_negatif:,}"
-        )
+        st.metric("Sentimen Negatif", f"{jumlah_negatif:,}")
 
     with col4:
         st.metric(
@@ -389,14 +488,14 @@ if menu == "Dashboard":
 
     if jumlah_positif > jumlah_negatif:
         st.success(
-            "Berdasarkan data, komentar positif lebih banyak "
-            "dibandingkan komentar negatif."
+            "Komentar positif lebih banyak dibandingkan "
+            "komentar negatif."
         )
 
     elif jumlah_negatif > jumlah_positif:
         st.warning(
-            "Berdasarkan data, komentar negatif lebih banyak "
-            "dibandingkan komentar positif."
+            "Komentar negatif lebih banyak dibandingkan "
+            "komentar positif."
         )
 
     else:
@@ -406,7 +505,7 @@ if menu == "Dashboard":
 
 
 # ============================================================
-# MENU 2: DATA KOMENTAR
+# 13. MENU DATA KOMENTAR
 # ============================================================
 
 elif menu == "Data Komentar":
@@ -438,6 +537,7 @@ elif menu == "Data Komentar":
     data_tampil = df.copy()
 
     if pencarian:
+
         data_tampil = data_tampil[
             data_tampil["komentar"].str.contains(
                 pencarian,
@@ -457,6 +557,7 @@ elif menu == "Data Komentar":
     )
 
     if filter_sentimen != "Semua":
+
         data_tampil = data_tampil[
             data_tampil["sentimen"] == filter_sentimen
         ]
@@ -471,21 +572,16 @@ elif menu == "Data Komentar":
         hide_index=True
     )
 
-    file_excel = data_tampil.to_excel(
-        index=False,
-        engine="openpyxl"
-    )
-
     st.download_button(
         label="Download Data Hasil Filter",
-        data=file_excel,
+        data=buat_excel(data_tampil),
         file_name="data_komentar_viu.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
 
 # ============================================================
-# MENU 3: VISUALISASI SENTIMEN
+# 14. MENU VISUALISASI SENTIMEN
 # ============================================================
 
 elif menu == "Visualisasi Sentimen":
@@ -511,46 +607,50 @@ elif menu == "Visualisasi Sentimen":
 
         st.markdown("### Perbandingan Sentimen")
 
-        sentimen_df = pd.DataFrame({
-            "Sentimen": ["Positif", "Negatif"],
-            "Jumlah": [jumlah_positif, jumlah_negatif]
-        })
+        if total_diketahui > 0:
 
-        fig, ax = plt.subplots(figsize=(8, 5))
+            sentimen_df = pd.DataFrame({
+                "Sentimen": ["Positif", "Negatif"],
+                "Jumlah": [
+                    jumlah_positif,
+                    jumlah_negatif
+                ]
+            })
 
-        fig.patch.set_facecolor("#211936")
-        ax.set_facecolor("#211936")
+            fig, ax = plt.subplots(figsize=(8, 5))
 
-        bars = ax.bar(
-            sentimen_df["Sentimen"],
-            sentimen_df["Jumlah"],
-            color=["#9b6bd3", "#e16b83"]
-        )
+            fig.patch.set_facecolor("#211936")
+            ax.set_facecolor("#211936")
 
-        ax.set_title(
-            "Jumlah Komentar Berdasarkan Sentimen",
-            color="white"
-        )
+            bars = ax.bar(
+                sentimen_df["Sentimen"],
+                sentimen_df["Jumlah"],
+                color=["#9b6bd3", "#e16b83"]
+            )
 
-        ax.set_ylabel("Jumlah Komentar", color="white")
-        ax.tick_params(colors="white")
-
-        for bar in bars:
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height(),
-                f"{int(bar.get_height())}",
-                ha="center",
-                va="bottom",
+            ax.set_title(
+                "Jumlah Komentar Berdasarkan Sentimen",
                 color="white"
             )
 
-        st.pyplot(fig)
-        plt.close(fig)
+            ax.set_ylabel("Jumlah Komentar", color="white")
+            ax.tick_params(colors="white")
 
-        st.markdown("### Diagram Persentase Sentimen")
+            for bar in bars:
 
-        if total_diketahui > 0:
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    bar.get_height(),
+                    f"{int(bar.get_height())}",
+                    ha="center",
+                    va="bottom",
+                    color="white"
+                )
+
+            st.pyplot(fig)
+            plt.close(fig)
+
+            st.markdown("### Diagram Persentase Sentimen")
 
             fig, ax = plt.subplots(figsize=(6, 5))
 
@@ -568,6 +668,9 @@ elif menu == "Visualisasi Sentimen":
 
             st.pyplot(fig)
             plt.close(fig)
+
+        else:
+            st.warning("Belum ada data sentimen yang dapat divisualisasikan.")
 
     # --------------------------------------------------------
     # TAB 2: WORD CLOUD
@@ -594,7 +697,12 @@ elif menu == "Visualisasi Sentimen":
             fig, ax = plt.subplots(figsize=(12, 6))
 
             fig.patch.set_facecolor("#211936")
-            ax.imshow(wordcloud, interpolation="bilinear")
+
+            ax.imshow(
+                wordcloud,
+                interpolation="bilinear"
+            )
+
             ax.axis("off")
 
             st.pyplot(fig)
@@ -615,7 +723,9 @@ elif menu == "Visualisasi Sentimen":
             df["teks_bersih"].dropna().astype(str)
         ).split()
 
-        frekuensi = Counter(semua_kata).most_common(15)
+        frekuensi = Counter(
+            semua_kata
+        ).most_common(15)
 
         if frekuensi:
 
@@ -657,103 +767,7 @@ elif menu == "Visualisasi Sentimen":
 
 
 # ============================================================
-# MEMUAT MODEL MULTILINGUAL
-# ============================================================
-
-@st.cache_resource
-def load_model():
-
-    model = pipeline(
-        "text-classification",
-        model="Horizon-Labs/multilingual-sentiment-base",
-        tokenizer="Horizon-Labs/multilingual-sentiment-base",
-        device=-1
-    )
-
-    return model
-
-
-# ============================================================
-# FUNGSI PREDIKSI SENTIMEN
-# ============================================================
-
-def prediksi_sentimen(teks):
-
-    model = load_model()
-
-    hasil = model(
-        teks,
-        truncation=True,
-        max_length=512
-    )
-
-    skor = hasil[0]
-
-    label = skor["label"].lower()
-    confidence = float(skor["score"])
-
-    # Mengambil skor setiap kelas dari model
-    hasil_lengkap = model(
-        teks,
-        truncation=True,
-        max_length=512,
-        top_k=None
-    )
-
-    if isinstance(hasil_lengkap, list) and hasil_lengkap:
-        hasil_lengkap = hasil_lengkap[0]
-
-    skor_positif = 0.0
-    skor_negatif = 0.0
-    skor_netral = 0.0
-
-    for item in hasil_lengkap:
-
-        nama_label = item["label"].lower()
-        nilai = float(item["score"])
-
-        if "positive" in nama_label or "positif" in nama_label:
-            skor_positif = nilai
-
-        elif "negative" in nama_label or "negatif" in nama_label:
-            skor_negatif = nilai
-
-        elif "neutral" in nama_label or "netral" in nama_label:
-            skor_netral = nilai
-
-    total_dua_kelas = skor_positif + skor_negatif
-
-    if total_dua_kelas > 0:
-
-        persen_pos = skor_positif / total_dua_kelas * 100
-        persen_neg = skor_negatif / total_dua_kelas * 100
-
-    else:
-        persen_pos = 0
-        persen_neg = 0
-
-    if "positive" in label or "positif" in label:
-        prediksi = "Positif"
-
-    elif "negative" in label or "negatif" in label:
-        prediksi = "Negatif"
-
-    elif skor_positif >= skor_negatif:
-        prediksi = "Positif"
-
-    else:
-        prediksi = "Negatif"
-
-    return (
-        prediksi,
-        persen_pos,
-        persen_neg,
-        skor_netral * 100
-    )
-
-
-# ============================================================
-# MENU 4: UJI SENTIMEN TEKS
+# 15. MENU UJI SENTIMEN TEKS
 # ============================================================
 
 elif menu == "Uji Sentimen Teks":
@@ -767,8 +781,8 @@ elif menu == "Uji Sentimen Teks":
     )
 
     st.info(
-        "Model yang digunakan mendukung berbagai bahasa, "
-        "termasuk Bahasa Indonesia dan Bahasa Inggris."
+        "Model multilingual digunakan untuk menganalisis "
+        "teks dalam berbagai bahasa."
     )
 
     teks_input = st.text_area(
@@ -777,11 +791,16 @@ elif menu == "Uji Sentimen Teks":
         height=150
     )
 
-    if st.button("Analisis Sentimen", use_container_width=True):
+    if st.button(
+        "Analisis Sentimen",
+        use_container_width=True
+    ):
 
         if not teks_input.strip():
 
-            st.warning("Silakan masukkan komentar terlebih dahulu.")
+            st.warning(
+                "Silakan masukkan komentar terlebih dahulu."
+            )
 
         else:
 
@@ -791,12 +810,14 @@ elif menu == "Uji Sentimen Teks":
                     "Sedang menganalisis sentimen komentar..."
                 ):
 
-                    hasil, persen_pos, persen_neg, persen_netral = (
-                        prediksi_sentimen(teks_input)
-                    )
+                    (
+                        hasil,
+                        persen_pos,
+                        persen_neg,
+                        persen_netral
+                    ) = prediksi_sentimen(teks_input)
 
                 st.markdown("---")
-
                 st.markdown("### Hasil Analisis")
 
                 if hasil == "Positif":
@@ -808,12 +829,14 @@ elif menu == "Uji Sentimen Teks":
                 col1, col2 = st.columns(2)
 
                 with col1:
+
                     st.metric(
                         "Persentase Positif",
                         f"{persen_pos:.2f}%"
                     )
 
                 with col2:
+
                     st.metric(
                         "Persentase Negatif",
                         f"{persen_neg:.2f}%"
@@ -823,7 +846,10 @@ elif menu == "Uji Sentimen Teks":
 
                 skor_df = pd.DataFrame({
                     "Sentimen": ["Positif", "Negatif"],
-                    "Persentase": [persen_pos, persen_neg]
+                    "Persentase": [
+                        persen_pos,
+                        persen_neg
+                    ]
                 })
 
                 st.bar_chart(
@@ -831,10 +857,11 @@ elif menu == "Uji Sentimen Teks":
                 )
 
                 if persen_netral > 50:
+
                     st.warning(
                         "Model memberikan skor netral yang cukup tinggi. "
-                        "Hasil dua kategori di atas merupakan perbandingan "
-                        "skor positif dan negatif yang dinormalisasi."
+                        "Persentase positif dan negatif di atas merupakan "
+                        "hasil normalisasi kedua kelas."
                     )
 
                 st.caption(
@@ -851,17 +878,14 @@ elif menu == "Uji Sentimen Teks":
 
 
 # ============================================================
-# FOOTER
+# 16. FOOTER
 # ============================================================
 
 st.markdown("---")
 
-st.markdown(
-    """
-    <div style="text-align:center; color:#a99abb; padding:15px;">
-        <p>VIU SENTIMENT ANALYSIS DASHBOARD</p>
-        <p>Analisis Sentimen Komentar Pengguna Aplikasi Viu</p>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+st.markdown("""
+<div style="text-align:center; color:#a99abb; padding:15px;">
+    <p>VIU SENTIMENT ANALYSIS DASHBOARD</p>
+    <p>Analisis Sentimen Komentar Pengguna Aplikasi Viu</p>
+</div>
+""", unsafe_allow_html=True)
